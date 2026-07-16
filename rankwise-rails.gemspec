@@ -20,8 +20,8 @@ Gem::Specification.new do |spec|
 
   spec.metadata = {
     "homepage_uri" => spec.homepage,
-    "source_code_uri" => "https://github.com/rankwise/rankwise-rails",
-    "documentation_uri" => "https://tryrankwise.com/docs/rails"
+    "source_code_uri" => "https://github.com/janvdhorst/rankwise-rails",
+    "documentation_uri" => "https://github.com/janvdhorst/rankwise-rails#readme"
   }
 
   # Files are enumerated explicitly (the gem lives inside a monorepo, so

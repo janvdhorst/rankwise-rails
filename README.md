@@ -14,9 +14,23 @@ in any Rack app (Rails, Sinatra, Hanami). The Ruby counterpart of the
 
 ## Install
 
-```bash
-bundle add rankwise-rails
+The gem isn't on RubyGems yet, so install it from GitHub. Bundler clones it for
+you (no manual checkout needed):
+
+```ruby
+# Gemfile
+gem "rankwise-rails", git: "https://github.com/janvdhorst/rankwise-rails.git"
 ```
+
+```bash
+bundle install
+```
+
+Recommended: pin a tag or branch, e.g. `git: "...", tag: "v0.1.0"`. If the repo
+is private, use the SSH URL (`git@github.com:janvdhorst/rankwise-rails.git`) so
+Bundler authenticates with your git key.
+
+Once the gem is published to RubyGems this becomes simply `bundle add rankwise-rails`.
 
 ## Quick start (Rails, database-backed)
 
