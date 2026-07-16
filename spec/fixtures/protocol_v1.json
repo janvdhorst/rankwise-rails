@@ -1,0 +1,8 @@
+{
+  "description": "Cross-language HMAC contract for the Rankwise self-host protocol v1. Both the TypeScript client (lib/self-host/client.ts) and the rankwise-rails gem MUST produce this exact signature: hex HMAC-SHA256(sharedSecret, rawBody) === signature. rawBody is the exact request body bytes on the wire (signed before any JSON parse).",
+  "protocol": 1,
+  "apiKey": "rankwise-test-api-key",
+  "sharedSecret": "rankwise-test-shared-secret",
+  "rawBody": "{\"article\":{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"How AI Engines Cite Sources\",\"slug\":\"how-ai-engines-cite-sources\",\"html\":\"<p>Body content.</p>\",\"metaDescription\":\"A short description.\",\"outline\":{},\"jsonld\":{\"@type\":\"Article\",\"headline\":\"How AI Engines Cite Sources\"}},\"settings\":{\"status\":\"publish\"},\"meta\":{\"sentAt\":\"2026-07-16T12:00:00.000Z\",\"protocol\":1}}",
+  "signature": "916e140c3fddb21b6ce1327426c5e414ca252a66b019910ae56071c56c4d2491"
+}
