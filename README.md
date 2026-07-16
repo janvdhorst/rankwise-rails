@@ -56,36 +56,95 @@ run Rankwise::Rack.new(
 Writes `<slug>.md` (YAML frontmatter + the article HTML), upserting by article
 id via a small `.rankwise-index.json`.
 
-## Bring your own store
+## How articles land on your site (`ContentStore`)
 
-A `ContentStore` is any object responding to `put(article, mode:) -> { id:, url: }`:
+When you click **Publish** in Rankwise, it POSTs the article to your site;
+`Rankwise::Rack` verifies it, then calls **one method you write** whose only job
+is "save this article, and tell me where it lives." How your site stores content
+is entirely up to you.
+
+```
+Rankwise  (you click Publish)
+    |  HMAC-signed HTTPS POST
+    v
+Rankwise::Rack   verifies signature + replay + payload   (you write none of this)
+    |  calls
+    v
+your_store.put(article, mode:)   <-- the only code you write
+    |  save it however your app stores content
+    v
+returns { id:, url: }   Rankwise records the id (to update later) and shows the url
+```
+
+A `ContentStore` is any object with a `put(article, mode:)` method. Do three
+things in it:
+
+1. **Find-or-create by `article.id`.** Rankwise sends the _same_ `article.id`
+   every time it (re)publishes that article, so match on it, never blindly
+   `create`, or a re-publish (or a retry) makes duplicates.
+2. **Copy the fields you want onto your record and save.** `mode == :publish`
+   means make it visible; `:draft` means keep it hidden.
+3. **Return `{ id:, url: }`**: your record's id (as a string) and the public URL
+   it is served at.
+
+### What's on `article`
+
+| field                                | type         | what it is                                             |
+| ------------------------------------ | ------------ | ------------------------------------------------------ |
+| `article.id`                         | String       | Rankwise's UUID, your **upsert key**                   |
+| `article.title`                      | String       | the headline                                           |
+| `article.slug`                       | String       | URL slug, e.g. `how-ai-cites-sources`                  |
+| `article.html`                       | String       | the full article body, as HTML                         |
+| `article.meta_description`           | String       | SEO description                                        |
+| `article.hero_image`                 | Hash or nil  | `{ url:, alt:, width:, height: }`                      |
+| `article.jsonld`                     | Hash or nil  | schema.org Article JSON-LD, ready to embed in `<head>` |
+| `article.source_citations`           | Array or nil | the sources the article cites                          |
+| `article.keyword`, `article.outline` | varies       | extras, usually ignored                                |
+
+### Example: publish into your own `Post` model
 
 ```ruby
-class MyStore
+class RankwisePublisher
   def put(article, mode:)
-    post = Post.find_or_initialize_by(external_id: article.id) # upsert by article.id
-    post.update!(
-      title: article.title,
-      slug: article.slug,
-      body: article.html,               # sanitized upstream; trusted only after HMAC verify
-      published: mode == :publish
+    # 1. upsert by Rankwise's id (add a `rankwise_id` string column + unique index)
+    post = Post.find_or_initialize_by(rankwise_id: article.id)
+
+    # 2. copy the fields onto your record
+    post.assign_attributes(
+      title:       article.title,
+      slug:        article.slug,
+      body:        article.html,             # HTML; sanitized by Rankwise, trusted after the HMAC verify
+      excerpt:     article.meta_description,
+      cover_image: article.hero_image&.dig(:url),
+      published:   mode == :publish          # :draft => keep it hidden
     )
-    { id: post.id.to_s, url: post_url(post) }
+    post.save!                               # raises on failure -> handler returns 500 store_error
+
+    # 3. tell Rankwise where it lives
+    { id: post.id.to_s, url: Rails.application.routes.url_helpers.post_url(post) }
   end
 end
 ```
 
-Contract:
+Then mount it: `mount Rankwise::Rack.new(content_store: RankwisePublisher.new), at: "/api/rankwise"`.
 
-- **Upsert by `article.id`** (a republish carries the same id and must update in
-  place, never duplicate).
-- `mode: :publish` makes the article live; `mode: :draft` stores it hidden.
-- **Raise on failure** (the handler responds `500 { "error": "store_error" }`).
-  Never fake success.
+`article.html` is a complete HTML fragment, so render it with `raw` / `html_safe`
+in your view. It is sanitized upstream by Rankwise and only reaches `put` after
+the signature is verified.
 
-`article` exposes `id`, `title`, `slug`, `html`, `meta_description`, `outline`,
-`keyword`, `source_citations`, `hero_image`, and `jsonld` (schema.org Article
-JSON-LD, ready to embed).
+### The rules
+
+- **Upsert by `article.id`**: a republish updates in place, never duplicates.
+- `:publish` = live, `:draft` = saved but hidden.
+- **Raise on failure**: the handler responds `500 { "error": "store_error" }` and
+  Rankwise marks the publish failed (and can retry). Never fake success.
+- **Return `{ id:, url: }`**, both strings.
+
+**Don't want to write any of this?** `rails g rankwise:install` scaffolds a
+`RankwiseArticle` table and wires `Rankwise::Stores::ActiveRecord` (itself a
+ContentStore), so articles just land in `rankwise_articles`, served at
+`/articles/:slug`. Write a custom store only when you want the articles in your
+_own_ model.
 
 ## Configuration
 
@@ -98,7 +157,7 @@ Rankwise.configure do |config|
   config.replay_tolerance = 600 # seconds of allowed clock skew (default 600)
 end
 
-# then mount with no args — it uses the configured store:
+# then mount with no args (it uses the configured store above):
 mount Rankwise::Rack.new, at: "/api/rankwise"
 ```
 
@@ -106,8 +165,8 @@ mount Rankwise::Rack.new, at: "/api/rankwise"
 
 Mounted at `/api/rankwise`:
 
-- `GET  /api/rankwise/health` — unauthenticated liveness/version check.
-- `POST /api/rankwise/articles` — signed validate ping + publishes.
+- `GET  /api/rankwise/health`: unauthenticated liveness/version check.
+- `POST /api/rankwise/articles`: signed validate ping + publishes.
 
 ## Wire contract (protocol 1)
 
