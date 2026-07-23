@@ -9,5 +9,6 @@ gemspec
 # the test suite — they are NOT runtime dependencies of the gem.
 group :test do
   gem "activerecord", ">= 6.1"
+  gem "railties", ">= 6.1"
   gem "sqlite3", ">= 1.4"
 end
