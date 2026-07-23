@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "rankwise"
+
 # Rankwise self-host receiver configuration.
 #
 # Credentials default to the RANKWISE_API_KEY / RANKWISE_SHARED_SECRET env vars
