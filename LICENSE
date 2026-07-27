@@ -1,0 +1,71 @@
+Rankwise Software Licence
+
+Copyright (c) 2026 Rankwise Holding UG (haftungsbeschränkt), Düsseldorf,
+Germany. All rights reserved.
+
+This software (the "Software") is proprietary. It is licensed, not sold. This
+is not an open source licence. By installing, copying or using the Software you
+accept these terms.
+
+1. Licence grant
+
+   Subject to these terms, Rankwise grants you a non-exclusive,
+   non-transferable, non-sublicensable, revocable, royalty-free licence to
+   install and run the Software, and to make the copies reasonably needed to do
+   so (including backups and copies produced by your build or deployment
+   process), on systems you own or control, for the sole purpose of connecting
+   those systems to the Rankwise service.
+
+2. Restrictions
+
+   Except where these terms or applicable mandatory law expressly allow it, you
+   may not:
+
+   (a) distribute, publish, sublicense, sell, rent, lease or otherwise make the
+       Software available to any third party;
+   (b) modify the Software or create derivative works of it, other than the
+       configuration and integration described in the documentation;
+   (c) reverse engineer, decompile or disassemble the Software;
+   (d) remove or obscure any copyright, trade mark or other proprietary notice;
+   (e) use the Software to build, train or assist in building a product or
+       service that competes with Rankwise; or
+   (f) use the Software other than in connection with the Rankwise service.
+
+3. Reservation of rights
+
+   Rankwise retains all right, title and interest in and to the Software. No
+   rights are granted except those stated expressly above.
+
+4. Term and termination
+
+   This licence runs for as long as you hold an active Rankwise account. It
+   terminates automatically if you breach it. On termination you must stop
+   using the Software and delete all copies in your possession. Content the
+   Software has already written into your own systems remains yours.
+
+5. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+6. Limitation of liability
+
+   TO THE MAXIMUM EXTENT PERMITTED BY LAW, IN NO EVENT SHALL RANKWISE BE LIABLE
+   FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
+   OR ITS USE. Nothing in this licence excludes or limits liability that cannot
+   be excluded or limited under applicable mandatory law, including liability
+   for intent or gross negligence, for injury to life, body or health, or under
+   the German Product Liability Act (Produkthaftungsgesetz).
+
+7. Governing law
+
+   The law of the Federal Republic of Germany applies, excluding the UN
+   Convention on Contracts for the International Sale of Goods. Where you are a
+   merchant, a legal entity under public law or a special fund under public
+   law, the exclusive place of jurisdiction is Düsseldorf, Germany. Mandatory
+   consumer protections under the law of your place of residence are
+   unaffected.
+
+Questions: hello@tryrankwise.com

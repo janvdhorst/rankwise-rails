@@ -14,20 +14,25 @@ Gem::Specification.new do |spec|
                      "and a connect CLI, so any Ruby web app can be a Rankwise " \
                      "publish destination. The Ruby counterpart of @rankwise/next."
   spec.homepage = "https://tryrankwise.com"
-  # NOTE: set spec.license before publishing to RubyGems (see docs/PROD-TODO.md).
-  # Left unset to match the @rankwise/next package, which ships no license yet.
+  # Proprietary (owner decision 2026-07-27): the Rankwise Software Licence in
+  # LICENSE, which grants customers the right to install and run this in
+  # connection with the Rankwise service but nothing more. "Nonstandard" is the
+  # value RubyGems itself prescribes for a licence with no SPDX identifier.
+  spec.license = "Nonstandard"
   spec.required_ruby_version = ">= 2.7.0"
 
   spec.metadata = {
     "homepage_uri" => spec.homepage,
     "source_code_uri" => "https://github.com/janvdhorst/rankwise-rails",
-    "documentation_uri" => "https://github.com/janvdhorst/rankwise-rails#readme"
+    "documentation_uri" => "https://github.com/janvdhorst/rankwise-rails#readme",
+    # Locks `gem push` to an MFA-protected account.
+    "rubygems_mfa_required" => "true"
   }
 
   # Files are enumerated explicitly (the gem lives inside a monorepo, so
   # `git ls-files` would over-collect).
   spec.files = Dir.glob(
-    ["lib/**/*", "exe/*", "README.md"],
+    ["lib/**/*", "exe/*", "README.md", "LICENSE"],
     File::FNM_DOTMATCH
   ).reject { |path| File.directory?(path) }
 

@@ -196,5 +196,7 @@ requests whose `meta.sentAt` is outside the replay window.
 
 ## License
 
-Ships as part of the Rankwise project. A license will be finalized before the
-gem is published to RubyGems.
+Proprietary. See `LICENSE` for the Rankwise Software Licence: you may install
+and run this gem on your own systems to connect them to the Rankwise service,
+but it is not open source and may not be redistributed. Rankwise Holding UG
+(haftungsbeschränkt), Düsseldorf.
