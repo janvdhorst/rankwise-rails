@@ -99,7 +99,10 @@ things in it:
 2. **Copy the fields you want onto your record and save.** `mode == :publish`
    means make it visible; `:draft` means keep it hidden.
 3. **Return `{ id:, url: }`**: your record's id (as a string) and the public URL
-   it is served at.
+   it is served at. A root-relative path like `/articles/my-post` is fine: the
+   handler resolves it against the request's own scheme and host (honoring
+   `X-Forwarded-Proto`/`X-Forwarded-Host`) before answering Rankwise. Return an
+   absolute URL only when the page lives somewhere else, e.g. a CDN.
 
 ### What's on `article`
 
@@ -152,7 +155,8 @@ the signature is verified.
 - `:publish` = live, `:draft` = saved but hidden.
 - **Raise on failure**: the handler responds `500 { "error": "store_error" }` and
   Rankwise marks the publish failed (and can retry). Never fake success.
-- **Return `{ id:, url: }`**, both strings.
+- **Return `{ id:, url: }`**, both strings. `url` may be root-relative; the
+  handler absolutizes it against the incoming request.
 
 **Don't want to write any of this?** `rails g rankwise:install` scaffolds a
 `RankwiseArticle` table and wires `Rankwise::Stores::ActiveRecord` (itself a

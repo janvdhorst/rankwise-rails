@@ -3,6 +3,7 @@
 require "json"
 require "openssl"
 require "time"
+require "uri"
 require "rack/utils"
 
 require_relative "version"
@@ -149,7 +150,7 @@ module Rankwise
         return json(400, error: "invalid_payload", message: parsed[:message])
       end
 
-      store_article(parsed[:article], parsed[:mode])
+      store_article(parsed[:article], parsed[:mode], env)
     end
 
     def read_raw_body(env)
@@ -195,7 +196,7 @@ module Rankwise
       nil
     end
 
-    def store_article(article, mode)
+    def store_article(article, mode, env)
       store = content_store
       unless store
         return json(500, error: "store_error",
@@ -216,8 +217,52 @@ module Rankwise
                          message: "ContentStore#put returned an invalid result")
       end
 
-      json(200, id: id, url: url,
+      json(200, id: id, url: absolutize_url(url, env),
                 status: mode == :publish ? "published" : "draft")
+    end
+
+    # A ContentStore only knows paths, not the origin it is served from, so both
+    # bundled stores return a root-relative URL by default (Stores::ActiveRecord
+    # -> "/articles/:slug", Stores::FilesystemMarkdown -> url_prefix "/"). The
+    # wire contract promises Rankwise a URL it can link to, and a relative one
+    # resolves against RANKWISE's dashboard instead of this site: the customer's
+    # "View published" link 404s, and search-console/citation attribution keyed
+    # on that URL silently never matches.
+    #
+    # The handler is the first place that knows the answer, because the request
+    # carries it. Absolutize here so every store — including a custom one — is
+    # correct without having to be told the site's own address. A store that
+    # already returns an absolute URL (a CDN, a separate blog host) is passed
+    # through untouched.
+    def absolutize_url(url, env)
+      base = request_base_url(env)
+      return url unless base
+
+      URI.join(base, url).to_s
+    rescue URI::Error, ArgumentError
+      # Never fail a publish that already succeeded over a URL we cannot parse;
+      # returning it unchanged is exactly the pre-0.1.1 behaviour.
+      url
+    end
+
+    # Prefer the proxy headers: a Rails app behind nginx/Heroku/Fly sees the
+    # internal scheme and host in rack.url_scheme/HTTP_HOST, and linking to
+    # "http://10.0.0.3:3000/..." would be worse than the relative path we are
+    # fixing. Only the first value of a comma-joined header chain is ours.
+    def request_base_url(env)
+      scheme = first_header_value(
+        env["HTTP_X_FORWARDED_PROTO"] || env["rack.url_scheme"] || "http"
+      )
+      host = first_header_value(
+        env["HTTP_X_FORWARDED_HOST"] || env["HTTP_HOST"] || env["SERVER_NAME"]
+      )
+      return nil if scheme.empty? || host.empty?
+
+      "#{scheme}://#{host}"
+    end
+
+    def first_header_value(value)
+      value.to_s.split(",").first.to_s.strip
     end
 
     # ---- payload validation (mirrors parsePublishPayload) --------------------

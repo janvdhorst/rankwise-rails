@@ -78,7 +78,10 @@ RSpec.describe Rankwise::Rack do
 
       expect(last_response.status).to eq(200)
       expect(JSON.parse(last_response.body)).to eq(
-        "id" => "row-1", "url" => "/articles/demo", "status" => "published"
+        # The store returned "/articles/demo"; the handler absolutizes against
+        # the request host (Rack::Test defaults to example.org).
+        "id" => "row-1", "url" => "http://example.org/articles/demo",
+        "status" => "published"
       )
 
       call = store.calls.fetch(0)
@@ -96,6 +99,60 @@ RSpec.describe Rankwise::Rack do
       expect(last_response.status).to eq(200)
       expect(JSON.parse(last_response.body)).to include("status" => "draft")
       expect(store.calls.fetch(0)[:mode]).to eq(:draft)
+    end
+  end
+
+  # Regression: both bundled stores return a root-relative URL by default, and
+  # before 0.1.1 the handler passed it straight through. Rankwise stored it
+  # verbatim and rendered it as a bare href, so "View published" resolved
+  # against the Rankwise dashboard and 404'd instead of opening the site.
+  describe "published URL absolutization" do
+    it "resolves a root-relative store URL against the request host" do
+      signed_post(publish_body)
+      expect(JSON.parse(last_response.body)["url"])
+        .to eq("http://example.org/articles/demo")
+    end
+
+    it "leaves an absolute store URL untouched" do
+      @app = described_class.new(
+        content_store: CapturingStore.new(
+          result: { id: "row-1", url: "https://cdn.example.com/p/demo" }
+        ),
+        api_key: api_key,
+        shared_secret: shared_secret
+      )
+      signed_post(publish_body)
+      expect(JSON.parse(last_response.body)["url"])
+        .to eq("https://cdn.example.com/p/demo")
+    end
+
+    it "honors proxy headers so a proxied app does not link to its internal host" do
+      header "X-Forwarded-Proto", "https"
+      header "X-Forwarded-Host", "debriefing.io"
+      signed_post(publish_body)
+      expect(JSON.parse(last_response.body)["url"])
+        .to eq("https://debriefing.io/articles/demo")
+    end
+
+    it "takes only the first hop of a comma-joined proxy chain" do
+      header "X-Forwarded-Proto", "https, http"
+      header "X-Forwarded-Host", "debriefing.io, internal.lan"
+      signed_post(publish_body)
+      expect(JSON.parse(last_response.body)["url"])
+        .to eq("https://debriefing.io/articles/demo")
+    end
+
+    it "keeps the store's URL when it cannot be resolved" do
+      @app = described_class.new(
+        content_store: CapturingStore.new(
+          result: { id: "row-1", url: "not a url" }
+        ),
+        api_key: api_key,
+        shared_secret: shared_secret
+      )
+      signed_post(publish_body)
+      expect(last_response.status).to eq(200)
+      expect(JSON.parse(last_response.body)["url"]).to eq("not a url")
     end
   end
 

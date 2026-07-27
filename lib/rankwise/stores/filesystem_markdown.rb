@@ -23,7 +23,9 @@ module Rankwise
 
       # @param dir [String] directory to write `<slug>.md` files into
       # @param url_prefix [String] prepended to the slug to form the returned
-      #   URL (e.g. "https://example.com/blog"). Defaults to "/" (root-relative).
+      #   URL (e.g. "https://example.com/blog"). Defaults to "/" (root-relative),
+      #   which is fine: since 0.1.1 Rankwise::Rack resolves a relative URL
+      #   against the request's own scheme and host before answering Rankwise.
       def initialize(dir, url_prefix: "/")
         @dir = dir
         @url_prefix = url_prefix

@@ -23,7 +23,10 @@ module Rankwise
       # @param model [Class, nil] the ActiveRecord model (defaults to
       #   ::RankwiseArticle, resolved lazily so the gem loads without Rails)
       # @param url_builder [#call] maps a slug to the public URL
-      #   (default "/articles/:slug")
+      #   (default "/articles/:slug"). A root-relative path is fine: since
+      #   0.1.1 Rankwise::Rack resolves it against the request's own scheme and
+      #   host before answering Rankwise. Return an absolute URL only when the
+      #   page is served somewhere else (a CDN, a separate blog host).
       def initialize(model: nil, url_builder: nil)
         @model = model
         @url_builder = url_builder || ->(slug) { "/articles/#{slug}" }
