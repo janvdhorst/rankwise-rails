@@ -1,0 +1,12 @@
+<%% content_for :head do %>
+  <%%= rankwise_article_seo_tags(@article) %>
+<%% end %>
+
+<article class="rankwise-article">
+  <header>
+    <h1><%%= @article.title %></h1>
+    <%%= rankwise_article_hero_image_tag(@article) %>
+  </header>
+
+  <%%= raw @article.html %>
+</article>

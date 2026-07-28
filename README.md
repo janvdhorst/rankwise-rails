@@ -35,9 +35,26 @@ Once the gem is published to RubyGems this becomes simply `bundle add rankwise-r
 ## Quick start (Rails, database-backed)
 
 ```bash
-rails g rankwise:install   # scaffolds a RankwiseArticle model + migration + initializer
+rails g rankwise:install   # also installs the public article page + sitemap
 rails db:migrate
 ```
+
+Set the generated site identity in `config/initializers/rankwise.rb`. The
+article view uses it for canonical, Open Graph, Twitter, and `BlogPosting`
+metadata:
+
+```ruby
+config.site_name = "Debriefing"
+config.site_url = "https://debriefing.io"
+config.publisher_name = "Debriefing"
+config.publisher_logo_url = "https://debriefing.io/icon.png"
+config.default_social_image_url = "https://debriefing.io/og/default-article.png"
+config.require_seo_fields = true
+```
+
+The generated page is served at `/articles/:slug`; its sitemap is
+`/articles/sitemap.xml`. Ensure the application layout has
+`<%= yield :head %>` inside `<head>` (new Rails applications include this).
 
 ```ruby
 # config/routes.rb
@@ -111,7 +128,7 @@ things in it:
 | `article.html`                       | String       | the full article body, as HTML                         |
 | `article.meta_description`           | String       | SEO description                                        |
 | `article.hero_image`                 | Hash or nil  | `{ url:, alt:, width:, height: }`                      |
-| `article.jsonld`                     | Hash or nil  | schema.org Article JSON-LD, ready to embed in `<head>` |
+| `article.jsonld`                     | Hash or nil  | incoming structured data; not rendered automatically  |
 | `article.source_citations`           | Array or nil | the sources the article cites                          |
 | `article.keyword`, `article.outline` | varies       | extras, usually ignored                                |
 
@@ -157,8 +174,8 @@ the signature is verified.
 **Don't want to write any of this?** `rails g rankwise:install` scaffolds a
 `RankwiseArticle` table and wires `Rankwise::Stores::ActiveRecord` (itself a
 ContentStore), so articles just land in `rankwise_articles`, served at
-`/articles/:slug`. Write a custom store only when you want the articles in your
-_own_ model.
+`/articles/:slug` with host-owned SEO metadata and a sitemap. Write a custom
+store only when you want the articles in your _own_ model.
 
 ## Configuration
 
@@ -169,6 +186,13 @@ vars, read per request. You can also set defaults globally:
 Rankwise.configure do |config|
   config.content_store    = Rankwise::Stores::ActiveRecord.new
   config.replay_tolerance = 600 # seconds of allowed clock skew (default 600)
+
+  config.site_name = "Debriefing"
+  config.site_url = "https://debriefing.io"
+  config.publisher_name = "Debriefing"
+  config.publisher_logo_url = "https://debriefing.io/icon.png"
+  config.default_social_image_url = "https://debriefing.io/og/default-article.png"
+  config.require_seo_fields = true
 end
 
 # then mount with no args (it uses the configured store above):
@@ -189,6 +213,11 @@ Signed requests carry `X-Rankwise-Api-Key` and
 secret). The handler reads the raw body before parsing, verifies with a
 constant-time compare, returns 403 before any payload validation, and rejects
 requests whose `meta.sentAt` is outside the replay window.
+
+The Rails installer enables `require_seo_fields`, so published articles must
+also include a non-empty meta description, a hero image with non-empty alt
+text, and body HTML without an `<h1>` (the generated page owns the single page
+heading). Drafts and existing protocol-v1 Rack integrations remain compatible.
 
 ## License
 

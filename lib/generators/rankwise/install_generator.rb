@@ -30,14 +30,33 @@ module Rankwise
         template "initializer.rb", "config/initializers/rankwise.rb"
       end
 
+      def create_controller
+        template "rankwise_articles_controller.rb",
+                 "app/controllers/rankwise_articles_controller.rb"
+      end
+
+      def create_views
+        template "show.html.erb", "app/views/rankwise_articles/show.html.erb"
+        template "index.xml.erb", "app/views/rankwise_articles/index.xml.erb"
+      end
+
+      def add_article_routes
+        route <<~RUBY
+          get "articles/sitemap.xml", to: "rankwise_articles#index",
+              defaults: { format: :xml }, as: :rankwise_articles_sitemap
+          resources :rankwise_articles, only: :show, path: "articles", param: :slug
+        RUBY
+      end
+
       def print_next_steps
         say ""
         say "rankwise-rails installed. Next steps:", :green
         say "  1. Run: rails db:migrate"
-        say "  2. Mount the receiver in config/routes.rb:"
+        say "  2. Set your site identity in config/initializers/rankwise.rb."
+        say "  3. Mount the receiver in config/routes.rb:"
         say "       mount Rankwise::Rack.new(" \
             "content_store: Rankwise::Stores::ActiveRecord.new), at: \"/api/rankwise\""
-        say "  3. In the Rankwise dashboard, connect the Ruby on Rails integration."
+        say "  4. In the Rankwise dashboard, connect the Ruby on Rails integration."
       end
 
       # Referenced by the migration template.

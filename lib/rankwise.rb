@@ -15,6 +15,7 @@ module Rankwise
   end
 
   autoload :CLI, "rankwise/cli"
+  autoload :SeoHelper, "rankwise/seo_helper"
 end
 
 # Register the generator + rake task when running inside Rails.

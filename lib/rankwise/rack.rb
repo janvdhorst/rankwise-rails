@@ -33,11 +33,12 @@ module Rankwise
     HEALTH_SEGMENT = "health"
 
     def initialize(content_store: nil, api_key: nil, shared_secret: nil,
-                   replay_tolerance: nil)
+                   replay_tolerance: nil, require_seo_fields: nil)
       @content_store = content_store
       @api_key = api_key
       @shared_secret = shared_secret
       @replay_tolerance = replay_tolerance
+      @require_seo_fields = require_seo_fields
     end
 
     def call(env)
@@ -84,6 +85,12 @@ module Rankwise
 
     def replay_tolerance
       @replay_tolerance || Rankwise.configuration.replay_tolerance || 600
+    end
+
+    def require_seo_fields?
+      return @require_seo_fields unless @require_seo_fields.nil?
+
+      Rankwise.configuration.require_seo_fields
     end
 
     # Resolved per request so env vars set after boot (or rotated between
@@ -253,6 +260,12 @@ module Rankwise
       unless %w[draft publish].include?(status)
         return err('settings.status must be "draft" or "publish"')
       end
+      if status == "publish" && require_seo_fields?
+        return err("article.metaDescription must be a non-empty string") unless non_empty_string?(article["metaDescription"])
+        return err("published articles require article.heroImage") if hero.nil?
+        return err("published articles require article.heroImage.alt") unless non_empty_string?(hero[:alt])
+        return err("article.html must not contain an h1") if article["html"].match?(%r{<h1(?:\s|>)}i)
+      end
 
       {
         ok: true,
@@ -294,7 +307,7 @@ module Rankwise
     end
 
     def non_empty_string?(value)
-      value.is_a?(String) && !value.empty?
+      value.is_a?(String) && !value.strip.empty?
     end
 
     def err(message)

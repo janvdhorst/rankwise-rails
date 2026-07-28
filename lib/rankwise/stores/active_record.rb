@@ -37,8 +37,8 @@ module Rankwise
         record.meta_description = article.meta_description
         record.html = article.html
         record.status = published ? "published" : "draft"
-        if column?(record, "published_at")
-          record.published_at = published ? Time.now : nil
+        if published && column?(record, "published_at")
+          record.published_at ||= Time.current
         end
 
         assign_optional(record, "outline", article.outline)

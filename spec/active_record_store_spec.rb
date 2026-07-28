@@ -64,6 +64,17 @@ RSpec.describe Rankwise::Stores::ActiveRecord, if: AR_AVAILABLE do
     expect(row.status).to eq("published")
   end
 
+  it "preserves the original publication date on republish" do
+    store = described_class.new
+    store.put(article, mode: :publish)
+    published_at = Time.utc(2026, 7, 1)
+    ::RankwiseArticle.first.update!(published_at: published_at)
+
+    store.put(article(slug: "updated"), mode: :publish)
+
+    expect(::RankwiseArticle.first.published_at).to eq(published_at)
+  end
+
   it "supports a custom url_builder" do
     result = described_class.new(url_builder: ->(slug) { "/blog/#{slug}" })
                             .put(article(slug: "hello"), mode: :publish)

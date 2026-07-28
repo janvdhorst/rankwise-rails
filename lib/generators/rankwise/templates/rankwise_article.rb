@@ -8,6 +8,8 @@
 class RankwiseArticle < ApplicationRecord
   scope :published, -> { where(status: "published") }
 
+  validates :slug, uniqueness: true
+
   def published?
     status == "published"
   end
