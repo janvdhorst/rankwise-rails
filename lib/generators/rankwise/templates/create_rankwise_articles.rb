@@ -23,6 +23,6 @@ class CreateRankwiseArticles < ActiveRecord::Migration<%= migration_version %>
     end
 
     add_index :rankwise_articles, :rankwise_id, unique: true
-    add_index :rankwise_articles, :slug
+    add_index :rankwise_articles, :slug, unique: true
   end
 end

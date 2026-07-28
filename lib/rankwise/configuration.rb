@@ -21,6 +21,11 @@ module Rankwise
     # matching the Rankwise server and the @rankwise/next package.
     attr_accessor :replay_tolerance
 
+    # Host identity used by the Rails SEO helper.
+    attr_accessor :site_name, :site_url, :publisher_name,
+                  :publisher_logo_url, :default_social_image_url,
+                  :require_seo_fields
+
     def initialize
       @replay_tolerance = 600
     end

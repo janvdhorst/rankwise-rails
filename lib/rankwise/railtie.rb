@@ -8,6 +8,10 @@ module Rankwise
   # Mounting the route stays explicit (in config/routes.rb) — no auto-mount
   # magic, mirroring the @rankwise/next "add the route yourself" posture.
   class Railtie < ::Rails::Railtie
+    initializer "rankwise.action_view" do
+      ActiveSupport.on_load(:action_view) { include Rankwise::SeoHelper }
+    end
+
     rake_tasks do
       load File.expand_path("tasks/rankwise.rake", __dir__)
     end

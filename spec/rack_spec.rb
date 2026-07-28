@@ -13,7 +13,8 @@ RSpec.describe Rankwise::Rack do
     @app ||= described_class.new(
       content_store: store,
       api_key: api_key,
-      shared_secret: shared_secret
+      shared_secret: shared_secret,
+      require_seo_fields: true
     )
   end
 
@@ -240,6 +241,47 @@ RSpec.describe Rankwise::Rack do
     it "rejects an unknown settings.status with 400" do
       signed_post(publish_body(status: "archived"))
       expect(last_response.status).to eq(400)
+    end
+
+    {
+      "a meta description" => [
+        { "metaDescription" => "" },
+        "article.metaDescription must be a non-empty string"
+      ],
+      "a hero image" => [
+        { "heroImage" => nil },
+        "published articles require article.heroImage"
+      ],
+      "hero image alt text" => [
+        { "heroImage" => { "url" => "https://cdn.example.com/hero.png", "alt" => "" } },
+        "published articles require article.heroImage.alt"
+      ],
+      "body HTML without an h1" => [
+        { "html" => "<h1>Duplicate page heading</h1><p>Body</p>" },
+        "article.html must not contain an h1"
+      ]
+    }.each do |requirement, (overrides, message)|
+      it "requires #{requirement} before publishing" do
+        signed_post(publish_body(overrides: overrides))
+
+        expect(last_response.status).to eq(400)
+        expect(JSON.parse(last_response.body)).to include(
+          "error" => "invalid_payload", "message" => message
+        )
+        expect(store.calls).to be_empty
+      end
+    end
+
+    it "allows incomplete SEO fields while saving a draft" do
+      signed_post(
+        publish_body(
+          status: "draft",
+          overrides: { "metaDescription" => "", "heroImage" => nil }
+        )
+      )
+
+      expect(last_response.status).to eq(200)
+      expect(store.calls.fetch(0)[:mode]).to eq(:draft)
     end
   end
 
